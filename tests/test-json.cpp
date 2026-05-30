@@ -1,4 +1,4 @@
-#include "sysinfo/json.hpp"
+#include "json.hpp"
 #include "sysinfo/types.hpp"
 
 #include <catch2/catch_test_macros.hpp>
@@ -39,8 +39,8 @@ TEST_CASE("system_info serializes to json", "[json]") {
     CHECK(j.at("mem").at("installed") == 2048);
     CHECK(j.at("cpu").at("logical") == 8);
     CHECK(j.at("cpu").at("sockets") == 2);
-    CHECK(j.at("cpu").at("cores_per_socket") == 2);
-    CHECK(j.at("cpu").at("threads_per_core") == 2);
+    CHECK(j.at("cpu").at("coresPerSocket") == 2);
+    CHECK(j.at("cpu").at("threadsPerCore") == 2);
     CHECK(j.at("cpu").at("model") == "Test CPU");
     REQUIRE(j.at("nics").size() == 1);
     const nlohmann::json& nic = j.at("nics").at(0);

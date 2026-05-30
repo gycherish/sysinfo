@@ -4,6 +4,10 @@
 #include <format>
 #include <nlohmann/json.hpp>
 
+/// JSON serialization for the sysinfo data types. This lives with the tool
+/// rather than the public library interface so that the nlohmann_json
+/// dependency does not leak into the library's API. The functions stay in
+/// namespace sysinfo so nlohmann finds them through ADL.
 namespace sysinfo {
 
 inline void to_json(nlohmann::json& j, const ip_addr& v) {
@@ -25,8 +29,8 @@ inline void to_json(nlohmann::json& j, const cpu_info& v) {
     j = nlohmann::json{
         {"logical", v.logical},
         {"sockets", v.sockets},
-        {"cores_per_socket", v.cores_per_socket},
-        {"threads_per_core", v.threads_per_core},
+        {"coresPerSocket", v.cores_per_socket},
+        {"threadsPerCore", v.threads_per_core},
         {"model", v.model},
     };
 }

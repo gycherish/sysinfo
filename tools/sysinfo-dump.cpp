@@ -1,4 +1,4 @@
-#include "sysinfo/json.hpp"
+#include "json.hpp"
 #include "sysinfo/sysinfo.hpp"
 
 #include <cstdint>
