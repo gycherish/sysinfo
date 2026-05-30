@@ -50,12 +50,16 @@ void print_text(const selection& sel) {
     if (sel.net) {
         std::cout << "nics:\n";
         for (const sysinfo::nic_info& nic : sysinfo::collect_nics()) {
-            std::cout << std::format("  {} mac={}\n", nic.name, nic.mac);
-            for (const std::string& ip : nic.ipv4) {
-                std::cout << std::format("    ipv4: {}\n", ip);
+            const std::string speed = nic.speed != 0
+                ? std::format("{} Mbps", nic.speed)
+                : std::string("unknown");
+            std::cout << std::format("  {} [{}] state={} speed={} mac={}\n",
+                nic.name, nic.type, nic.state, speed, nic.mac);
+            for (const sysinfo::ip_addr& ip : nic.ipv4) {
+                std::cout << std::format("    ipv4: {}/{}\n", ip.addr, ip.prefix);
             }
-            for (const std::string& ip : nic.ipv6) {
-                std::cout << std::format("    ipv6: {}\n", ip);
+            for (const sysinfo::ip_addr& ip : nic.ipv6) {
+                std::cout << std::format("    ipv6: {}/{}\n", ip.addr, ip.prefix);
             }
         }
     }

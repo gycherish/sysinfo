@@ -1,9 +1,18 @@
 #pragma once
 
 #include "sysinfo/types.hpp"
+#include <format>
 #include <nlohmann/json.hpp>
 
 namespace sysinfo {
+
+inline void to_json(nlohmann::json& j, const ip_addr& v) {
+    j = nlohmann::json{
+        {"addr", v.addr},
+        {"prefix", v.prefix},
+        {"cidr", std::format("{}/{}", v.addr, v.prefix)},
+    };
+}
 
 inline void to_json(nlohmann::json& j, const mem_info& v) {
     j = nlohmann::json{{"total", v.total}};
@@ -17,6 +26,9 @@ inline void to_json(nlohmann::json& j, const nic_info& v) {
     j = nlohmann::json{
         {"name", v.name},
         {"mac", v.mac},
+        {"type", v.type},
+        {"state", v.state},
+        {"speed", v.speed},
         {"ipv4", v.ipv4},
         {"ipv6", v.ipv6},
     };

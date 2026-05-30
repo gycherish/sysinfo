@@ -16,12 +16,21 @@ struct cpu_info {
     unsigned logical{}; ///< Number of online logical processors.
 };
 
+/// An IP address together with its network prefix length (CIDR suffix).
+struct ip_addr {
+    std::string addr;  ///< Textual address (e.g. "192.168.1.10").
+    unsigned prefix{}; ///< Network prefix length, i.e. the "/24" in CIDR.
+};
+
 /// A single network interface (NIC).
 struct nic_info {
-    std::string name;              ///< Interface name (e.g. "eth0").
-    std::string mac;               ///< Hardware address as "aa:bb:cc:dd:ee:ff".
-    std::vector<std::string> ipv4; ///< IPv4 addresses in dotted-decimal form.
-    std::vector<std::string> ipv6; ///< IPv6 addresses in textual form.
+    std::string name;          ///< Interface name (e.g. "eth0").
+    std::string mac;           ///< Hardware address as "aa:bb:cc:dd:ee:ff".
+    std::string type;          ///< Link type: "ethernet", "loopback", "wifi", ...
+    std::string state;         ///< Operational state: "up", "down", "unknown", ...
+    std::uint32_t speed{};     ///< Link speed in Mbps; 0 when unknown.
+    std::vector<ip_addr> ipv4; ///< IPv4 addresses with prefix length.
+    std::vector<ip_addr> ipv6; ///< IPv6 addresses with prefix length.
 };
 
 /// Motherboard / baseboard information (DMI).

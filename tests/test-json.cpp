@@ -12,8 +12,11 @@ TEST_CASE("system_info serializes to json", "[json]") {
     info.nics.push_back(sysinfo::nic_info{
         .name = "lo",
         .mac = "00:00:00:00:00:00",
-        .ipv4 = {"127.0.0.1"},
-        .ipv6 = {"::1"},
+        .type = "loopback",
+        .state = "unknown",
+        .speed = 0,
+        .ipv4 = {{.addr = "127.0.0.1", .prefix = 8}},
+        .ipv6 = {{.addr = "::1", .prefix = 128}},
     });
     info.board = sysinfo::board_info{
         .vendor = "ACME",
@@ -28,9 +31,15 @@ TEST_CASE("system_info serializes to json", "[json]") {
     CHECK(j.at("mem").at("total") == 1024);
     CHECK(j.at("cpu").at("logical") == 4);
     REQUIRE(j.at("nics").size() == 1);
-    CHECK(j.at("nics").at(0).at("name") == "lo");
-    CHECK(j.at("nics").at(0).at("mac") == "00:00:00:00:00:00");
-    CHECK(j.at("nics").at(0).at("ipv4").at(0) == "127.0.0.1");
-    CHECK(j.at("nics").at(0).at("ipv6").at(0) == "::1");
+    const nlohmann::json& nic = j.at("nics").at(0);
+    CHECK(nic.at("name") == "lo");
+    CHECK(nic.at("mac") == "00:00:00:00:00:00");
+    CHECK(nic.at("type") == "loopback");
+    CHECK(nic.at("state") == "unknown");
+    CHECK(nic.at("speed") == 0);
+    CHECK(nic.at("ipv4").at(0).at("addr") == "127.0.0.1");
+    CHECK(nic.at("ipv4").at(0).at("prefix") == 8);
+    CHECK(nic.at("ipv4").at(0).at("cidr") == "127.0.0.1/8");
+    CHECK(nic.at("ipv6").at(0).at("cidr") == "::1/128");
     CHECK(j.at("board").at("vendor") == "ACME");
 }
