@@ -6,10 +6,11 @@ set_encodings("utf-8")
 set_warnings("all", "error")
 
 add_repositories("repo https://gitee.com/gycherish/xrepo.git")
-add_requires("nlohmann_json", "catch2")
+add_requires("nlohmann_json", "argparse", "catch2")
 
 add_rules("mode.debug", "mode.release")
 add_includedirs("include")
 
 includes("src")
+includes("tools")
 includes("tests")
