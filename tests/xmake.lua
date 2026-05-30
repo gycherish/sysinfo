@@ -1,0 +1,7 @@
+target("sysinfo-test")
+    set_kind("binary")
+    set_default(false)
+    add_files("*.cpp")
+    add_deps("sysinfo")
+    add_packages("catch2", "nlohmann_json")
+    add_tests("default")

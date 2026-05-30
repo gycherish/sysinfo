@@ -1,0 +1,44 @@
+#pragma once
+
+#include "sysinfo/types.hpp"
+#include <nlohmann/json.hpp>
+
+namespace sysinfo {
+
+inline void to_json(nlohmann::json& j, const mem_info& v) {
+    j = nlohmann::json{{"total", v.total}};
+}
+
+inline void to_json(nlohmann::json& j, const cpu_info& v) {
+    j = nlohmann::json{{"logical", v.logical}};
+}
+
+inline void to_json(nlohmann::json& j, const nic_info& v) {
+    j = nlohmann::json{
+        {"name", v.name},
+        {"mac", v.mac},
+        {"ipv4", v.ipv4},
+        {"ipv6", v.ipv6},
+    };
+}
+
+inline void to_json(nlohmann::json& j, const board_info& v) {
+    j = nlohmann::json{
+        {"vendor", v.vendor},
+        {"name", v.name},
+        {"version", v.version},
+        {"serial", v.serial},
+    };
+}
+
+inline void to_json(nlohmann::json& j, const system_info& v) {
+    j = nlohmann::json{
+        {"hostname", v.hostname},
+        {"mem", v.mem},
+        {"cpu", v.cpu},
+        {"nics", v.nics},
+        {"board", v.board},
+    };
+}
+
+} // namespace sysinfo
