@@ -15,11 +15,20 @@ inline void to_json(nlohmann::json& j, const ip_addr& v) {
 }
 
 inline void to_json(nlohmann::json& j, const mem_info& v) {
-    j = nlohmann::json{{"total", v.total}};
+    j = nlohmann::json{
+        {"total", v.total},
+        {"installed", v.installed},
+    };
 }
 
 inline void to_json(nlohmann::json& j, const cpu_info& v) {
-    j = nlohmann::json{{"logical", v.logical}};
+    j = nlohmann::json{
+        {"logical", v.logical},
+        {"sockets", v.sockets},
+        {"cores_per_socket", v.cores_per_socket},
+        {"threads_per_core", v.threads_per_core},
+        {"model", v.model},
+    };
 }
 
 inline void to_json(nlohmann::json& j, const nic_info& v) {

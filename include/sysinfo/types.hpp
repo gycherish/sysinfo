@@ -8,12 +8,17 @@ namespace sysinfo {
 
 /// Physical memory information.
 struct mem_info {
-    std::uint64_t total{}; ///< Total physical memory in bytes.
+    std::uint64_t total{};     ///< Kernel-usable physical memory in bytes.
+    std::uint64_t installed{}; ///< Physically installed memory in bytes (>= total).
 };
 
-/// Processor information.
+/// Processor information, including the socket/core/thread topology.
 struct cpu_info {
-    unsigned logical{}; ///< Number of online logical processors.
+    unsigned logical{};          ///< Online logical processors (hardware threads).
+    unsigned sockets{};          ///< Physical CPU packages (sockets).
+    unsigned cores_per_socket{}; ///< Physical cores in each socket.
+    unsigned threads_per_core{}; ///< Logical threads per physical core (SMT factor).
+    std::string model;           ///< Processor model name.
 };
 
 /// An IP address together with its network prefix length (CIDR suffix).

@@ -22,8 +22,12 @@
 #include <string_view>
 #include <vector>
 #ifdef __linux__
+#include <algorithm>
+#include <cctype>
 #include <charconv>
+#include <set>
 #include <system_error>
+#include <utility>
 #endif
 
 namespace sysinfo {
@@ -142,6 +146,102 @@ void fill_link_attrs(nic_info& nic) {
         nic.speed = static_cast<std::uint32_t>(speed);
     }
 }
+
+/// Parse a hexadecimal sysfs value; returns -1 when absent or malformed.
+long read_hex(const std::filesystem::path& path) {
+    const std::string text = read_trimmed(path);
+    long value = 0;
+    const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), value, 16);
+    if (ec != std::errc{} || ptr != text.data() + text.size()) {
+        return -1;
+    }
+    return value;
+}
+
+/// True when `name` is `prefix` immediately followed by one or more digits
+/// (e.g. is_indexed("cpu3", "cpu")).
+bool is_indexed(std::string_view name, std::string_view prefix) {
+    if (!name.starts_with(prefix) || name.size() <= prefix.size()) {
+        return false;
+    }
+    return std::all_of(name.begin() + prefix.size(), name.end(),
+        [](unsigned char c) { return std::isdigit(c) != 0; });
+}
+
+/// Physically installed memory, derived from the memory-hotplug block map
+/// (block count x block size). This includes firmware/kernel-reserved regions
+/// that the kernel-usable total excludes. Returns `fallback` when unavailable.
+std::uint64_t installed_memory(std::uint64_t fallback) {
+    const std::filesystem::path base = "/sys/devices/system/memory";
+    std::error_code ec;
+    if (!std::filesystem::is_directory(base, ec)) {
+        return fallback;
+    }
+    const long block = read_hex(base / "block_size_bytes");
+    if (block <= 0) {
+        return fallback;
+    }
+    std::uint64_t blocks = 0;
+    for (const std::filesystem::directory_entry& entry :
+            std::filesystem::directory_iterator(base, ec)) {
+        if (is_indexed(entry.path().filename().native(), "memory")) {
+            ++blocks;
+        }
+    }
+    const std::uint64_t total = static_cast<std::uint64_t>(block) * blocks;
+    return total >= fallback ? total : fallback;
+}
+
+/// Processor model name from the first matching line of /proc/cpuinfo.
+std::string cpu_model() {
+    std::ifstream in("/proc/cpuinfo");
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.starts_with("model name")) {
+            const std::string::size_type colon = line.find(':');
+            if (colon != std::string::npos) {
+                const std::string::size_type start = line.find_first_not_of(" \t", colon + 1);
+                if (start != std::string::npos) {
+                    return line.substr(start);
+                }
+            }
+        }
+    }
+    return {};
+}
+
+/// Fill the socket/core/thread topology by walking /sys/devices/system/cpu.
+void fill_topology(cpu_info& info) {
+    const std::filesystem::path base = "/sys/devices/system/cpu";
+    std::error_code ec;
+    if (!std::filesystem::is_directory(base, ec)) {
+        return;
+    }
+    std::set<int> packages;
+    std::set<std::pair<int, int>> cores;
+    unsigned logical = 0;
+    for (const std::filesystem::directory_entry& entry :
+            std::filesystem::directory_iterator(base, ec)) {
+        if (!is_indexed(entry.path().filename().native(), "cpu")) {
+            continue;
+        }
+        const std::filesystem::path topo = entry.path() / "topology";
+        const long package = read_int(topo / "physical_package_id");
+        const long core = read_int(topo / "core_id");
+        if (package < 0 || core < 0) {
+            continue;
+        }
+        packages.insert(static_cast<int>(package));
+        cores.insert({static_cast<int>(package), static_cast<int>(core)});
+        ++logical;
+    }
+    if (packages.empty() || cores.empty()) {
+        return;
+    }
+    info.sockets = static_cast<unsigned>(packages.size());
+    info.cores_per_socket = static_cast<unsigned>(cores.size() / packages.size());
+    info.threads_per_core = logical / static_cast<unsigned>(cores.size());
+}
 #endif
 
 /// Find the NIC entry for the given interface name, creating it if needed.
@@ -168,6 +268,10 @@ mem_info collect_mem() {
     if (pages > 0 && page_size > 0) {
         info.total = static_cast<std::uint64_t>(pages) * static_cast<std::uint64_t>(page_size);
     }
+    info.installed = info.total;
+#ifdef __linux__
+    info.installed = installed_memory(info.total);
+#endif
     return info;
 }
 
@@ -177,6 +281,10 @@ cpu_info collect_cpu() {
     if (count > 0) {
         info.logical = static_cast<unsigned>(count);
     }
+#ifdef __linux__
+    info.model = cpu_model();
+    fill_topology(info);
+#endif
     return info;
 }
 

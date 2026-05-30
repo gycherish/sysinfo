@@ -4,10 +4,19 @@
 
 TEST_CASE("individual collectors report sane values", "[sysinfo]") {
     SECTION("physical memory is reported") {
-        CHECK(sysinfo::collect_mem().total > 0);
+        const sysinfo::mem_info mem = sysinfo::collect_mem();
+        CHECK(mem.total > 0);
+        // Installed memory includes reserved regions, so it never undershoots.
+        CHECK(mem.installed >= mem.total);
     }
-    SECTION("at least one logical cpu is reported") {
-        CHECK(sysinfo::collect_cpu().logical >= 1);
+    SECTION("cpu topology is consistent when available") {
+        const sysinfo::cpu_info cpu = sysinfo::collect_cpu();
+        CHECK(cpu.logical >= 1);
+        if (cpu.sockets > 0) {
+            CHECK(cpu.cores_per_socket >= 1);
+            CHECK(cpu.threads_per_core >= 1);
+            CHECK(cpu.sockets * cpu.cores_per_socket * cpu.threads_per_core == cpu.logical);
+        }
     }
     SECTION("hostname is present") {
         CHECK_FALSE(sysinfo::collect_hostname().empty());

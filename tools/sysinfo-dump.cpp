@@ -37,10 +37,20 @@ void print_text(const selection& sel) {
     }
     if (sel.mem) {
         const sysinfo::mem_info mem = sysinfo::collect_mem();
-        std::cout << std::format("memory: {} bytes ({})\n", mem.total, human_size(mem.total));
+        std::cout << std::format("memory: {} installed ({}), {} usable ({})\n",
+            mem.installed, human_size(mem.installed), mem.total, human_size(mem.total));
     }
     if (sel.cpu) {
-        std::cout << std::format("cpu: {} logical\n", sysinfo::collect_cpu().logical);
+        const sysinfo::cpu_info cpu = sysinfo::collect_cpu();
+        std::cout << std::format("cpu: {}\n", cpu.model.empty() ? "unknown" : cpu.model);
+        if (cpu.sockets > 0) {
+            std::cout << std::format(
+                "  {} logical ({} sockets x {} cores/socket x {} threads/core)\n",
+                cpu.logical, cpu.sockets, cpu.cores_per_socket, cpu.threads_per_core);
+        }
+        else {
+            std::cout << std::format("  {} logical\n", cpu.logical);
+        }
     }
     if (sel.board) {
         const sysinfo::board_info board = sysinfo::collect_board();
