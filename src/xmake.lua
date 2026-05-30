@@ -1,5 +1,9 @@
 target("sysinfo")
     set_kind("static")
-    -- Windows support is reserved: add a windows.cpp backend defining the
-    -- per-category collectors declared in include/sysinfo/sysinfo.hpp.
-    add_files("sysinfo.cpp", "posix.cpp")
+    add_files("sysinfo.cpp")
+    if is_plat("windows", "mingw") then
+        add_files("windows.cpp")
+        add_syslinks("iphlpapi", "ws2_32", "advapi32", {public = true})
+    else
+        add_files("posix.cpp")
+    end
