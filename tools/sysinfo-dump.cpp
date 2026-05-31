@@ -75,10 +75,12 @@ void print_text(const selection& sel) {
             std::cout << std::format("  {} [{}] state={} speed={} mac={}\n",
                 nic.name, nic.type, nic.state, speed, nic.mac);
             for (const sysinfo::ip_addr& ip : nic.ipv4) {
-                std::cout << std::format("    ipv4: {}/{}\n", ip.addr, ip.prefix);
+                std::cout << std::format("    ipv4: {}/{} ({})\n",
+                    ip.addr, ip.prefix, sysinfo::scope_name(ip.scope));
             }
             for (const sysinfo::ip_addr& ip : nic.ipv6) {
-                std::cout << std::format("    ipv6: {}/{}\n", ip.addr, ip.prefix);
+                std::cout << std::format("    ipv6: {}/{} ({})\n",
+                    ip.addr, ip.prefix, sysinfo::scope_name(ip.scope));
             }
         }
     }

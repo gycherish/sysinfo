@@ -23,7 +23,7 @@ TEST_CASE("system_info serializes to json", "[json]") {
         .type = "loopback",
         .state = "unknown",
         .speed = 0,
-        .ipv4 = {{.addr = "127.0.0.1", .prefix = 8}},
+        .ipv4 = {{.addr = "127.0.0.1", .prefix = 8, .scope = sysinfo::ip_scope::loopback}},
         .ipv6 = {{.addr = "::1", .prefix = 128}},
     });
     info.board = sysinfo::board_info{
@@ -60,6 +60,7 @@ TEST_CASE("system_info serializes to json", "[json]") {
     CHECK(nic.at("ipv4").at(0).at("addr") == "127.0.0.1");
     CHECK(nic.at("ipv4").at(0).at("prefix") == 8);
     CHECK(nic.at("ipv4").at(0).at("cidr") == "127.0.0.1/8");
+    CHECK(nic.at("ipv4").at(0).at("scope") == "loopback");
     CHECK(nic.at("ipv6").at(0).at("cidr") == "::1/128");
     CHECK(j.at("board").at("vendor") == "ACME");
 }

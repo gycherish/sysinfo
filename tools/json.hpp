@@ -1,7 +1,8 @@
 #pragma once
 
-#include "sysinfo/types.hpp"
+#include "sysinfo/sysinfo.hpp"
 #include <format>
+#include <string>
 #include <nlohmann/json.hpp>
 
 /// JSON serialization for the sysinfo data types. This lives with the tool
@@ -15,6 +16,7 @@ inline void to_json(nlohmann::json& j, const ip_addr& v) {
         {"addr", v.addr},
         {"prefix", v.prefix},
         {"cidr", std::format("{}/{}", v.addr, v.prefix)},
+        {"scope", std::string(scope_name(v.scope))},
     };
 }
 

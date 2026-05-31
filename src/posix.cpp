@@ -21,6 +21,7 @@
 #include <initializer_list>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 #ifdef __linux__
 #include <algorithm>
@@ -28,7 +29,6 @@
 #include <charconv>
 #include <set>
 #include <system_error>
-#include <utility>
 #endif
 
 namespace sysinfo {
@@ -358,18 +358,22 @@ std::vector<nic_info> collect_nics() {
         switch (it->ifa_addr->sa_family) {
         case AF_INET: {
             nic_info& nic = nic_for(nics, it->ifa_name);
-            nic.ipv4.push_back(ip_addr{
+            ip_addr ip{
                 .addr = format_ipv4(*reinterpret_cast<const ::sockaddr_in*>(it->ifa_addr)),
                 .prefix = prefix_len(it->ifa_netmask),
-            });
+            };
+            ip.scope = classify_scope(ip.addr);
+            nic.ipv4.push_back(std::move(ip));
             break;
         }
         case AF_INET6: {
             nic_info& nic = nic_for(nics, it->ifa_name);
-            nic.ipv6.push_back(ip_addr{
+            ip_addr ip{
                 .addr = format_ipv6(*reinterpret_cast<const ::sockaddr_in6*>(it->ifa_addr)),
                 .prefix = prefix_len(it->ifa_netmask),
-            });
+            };
+            ip.scope = classify_scope(ip.addr);
+            nic.ipv6.push_back(std::move(ip));
             break;
         }
 #ifdef __linux__

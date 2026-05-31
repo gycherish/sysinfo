@@ -579,22 +579,36 @@ std::vector<nic_info> collect_nics() {
             if (sa == nullptr) {
                 continue;
             }
+            // Skip deprecated addresses (rotated-out, still valid but no longer
+            // preferred) and temporary privacy addresses (random suffix, rotated
+            // periodically for outbound privacy rather than stable inbound
+            // reachability). What remains are the stable, currently-preferred
+            // addresses the Windows UI shows. Both fields live in the XP layout
+            // too, so reading them through the LH view is XP-safe.
+            if (unicast->DadState != IpDadStatePreferred
+                    || unicast->SuffixOrigin == IpSuffixOriginRandom) {
+                continue;
+            }
             // OnLinkPrefixLength is also Vista+; guard it the same way.
             const unsigned prefix = unicast->Length
                         >= offsetof(::IP_ADAPTER_UNICAST_ADDRESS_LH, OnLinkPrefixLength) + sizeof(::UINT8)
                 ? unicast->OnLinkPrefixLength
                 : 0u;
             if (sa->sa_family == AF_INET) {
-                nic.ipv4.push_back(ip_addr{
+                ip_addr ip{
                     .addr = format_ipv4(*reinterpret_cast<const ::sockaddr_in*>(sa)),
                     .prefix = prefix,
-                });
+                };
+                ip.scope = classify_scope(ip.addr);
+                nic.ipv4.push_back(std::move(ip));
             }
             else if (sa->sa_family == AF_INET6) {
-                nic.ipv6.push_back(ip_addr{
+                ip_addr ip{
                     .addr = format_ipv6(*reinterpret_cast<const ::sockaddr_in6*>(sa)),
                     .prefix = prefix,
-                });
+                };
+                ip.scope = classify_scope(ip.addr);
+                nic.ipv6.push_back(std::move(ip));
             }
         }
         nics.push_back(std::move(nic));

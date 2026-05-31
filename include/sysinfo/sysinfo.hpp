@@ -2,6 +2,7 @@
 
 #include "sysinfo/types.hpp"
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace sysinfo {
@@ -32,5 +33,14 @@ board_info collect_board();
 /// determined on the current platform are left empty or zero rather than
 /// raising an error.
 system_info collect_all();
+
+/// Classify an IP address by reachability scope from its textual form. Accepts
+/// canonical lowercase IPv4 or IPv6 text; returns ip_scope::unknown when it does
+/// not match a known range.
+ip_scope classify_scope(std::string_view addr);
+
+/// Lowercase name of a scope: "loopback", "link_local", "private", "global",
+/// or "unknown".
+std::string_view scope_name(ip_scope scope);
 
 } // namespace sysinfo

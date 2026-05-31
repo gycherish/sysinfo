@@ -22,10 +22,20 @@ struct cpu_info {
     std::string arch;            ///< Canonical ISA name: "x86_64", "aarch64", "x86", "arm".
 };
 
+/// Reachability scope of an IP address, derived from its prefix.
+enum class ip_scope {
+    unknown,    ///< Unclassified.
+    loopback,   ///< Host-only: 127.0.0.0/8, ::1.
+    link_local, ///< Same physical link only: 169.254.0.0/16, fe80::/10.
+    private_,   ///< Private LAN: RFC 1918 (10/8, 172.16/12, 192.168/16), IPv6 ULA fc00::/7.
+    global,     ///< Globally routable / public.
+};
+
 /// An IP address together with its network prefix length (CIDR suffix).
 struct ip_addr {
-    std::string addr;  ///< Textual address (e.g. "192.168.1.10").
-    unsigned prefix{}; ///< Network prefix length, i.e. the "/24" in CIDR.
+    std::string addr;     ///< Textual address (e.g. "192.168.1.10").
+    unsigned prefix{};    ///< Network prefix length, i.e. the "/24" in CIDR.
+    ip_scope scope{};     ///< Reachability scope (who can connect to it).
 };
 
 /// A single network interface (NIC).

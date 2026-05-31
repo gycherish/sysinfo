@@ -55,3 +55,19 @@ TEST_CASE("collect_all aggregates every category", "[sysinfo]") {
     CHECK_FALSE(info.nics.empty());
     CHECK_FALSE(info.os.version.empty());
 }
+
+TEST_CASE("ip addresses are classified by scope", "[sysinfo]") {
+    using sysinfo::ip_scope;
+    CHECK(sysinfo::classify_scope("127.0.0.1") == ip_scope::loopback);
+    CHECK(sysinfo::classify_scope("169.254.1.1") == ip_scope::link_local);
+    CHECK(sysinfo::classify_scope("10.0.0.1") == ip_scope::private_);
+    CHECK(sysinfo::classify_scope("172.16.5.4") == ip_scope::private_);
+    CHECK(sysinfo::classify_scope("172.32.0.1") == ip_scope::global); // outside 172.16/12
+    CHECK(sysinfo::classify_scope("192.168.1.152") == ip_scope::private_);
+    CHECK(sysinfo::classify_scope("8.8.8.8") == ip_scope::global);
+    CHECK(sysinfo::classify_scope("::1") == ip_scope::loopback);
+    CHECK(sysinfo::classify_scope("fe80::e949:6903:222d:b111") == ip_scope::link_local);
+    CHECK(sysinfo::classify_scope("fdae:6cf6:e33e::b29") == ip_scope::private_);
+    CHECK(sysinfo::classify_scope("2408:820c:8f8a:43b0::b29") == ip_scope::global);
+    CHECK(sysinfo::scope_name(ip_scope::private_) == "private");
+}
