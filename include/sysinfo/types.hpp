@@ -19,6 +19,7 @@ struct cpu_info {
     unsigned cores_per_socket{}; ///< Physical cores in each socket.
     unsigned threads_per_core{}; ///< Logical threads per physical core (SMT factor).
     std::string model;           ///< Processor model name.
+    std::string arch;            ///< Canonical ISA name: "x86_64", "aarch64", "x86", "arm".
 };
 
 /// An IP address together with its network prefix length (CIDR suffix).
@@ -46,9 +47,16 @@ struct board_info {
     std::string serial;  ///< Serial number (may be empty without privileges).
 };
 
+/// Operating-system identification.
+struct os_info {
+    std::string name;    ///< Product / distribution name (e.g. "Windows 11 Pro", "Ubuntu 22.04 LTS").
+    std::string version; ///< "10.0.<build>" on Windows; kernel release on POSIX.
+};
+
 /// Aggregated system information for a host.
 struct system_info {
     std::string hostname;
+    os_info os;
     mem_info mem;
     cpu_info cpu;
     std::vector<nic_info> nics;

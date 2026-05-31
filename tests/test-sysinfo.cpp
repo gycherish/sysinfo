@@ -18,8 +18,23 @@ TEST_CASE("individual collectors report sane values", "[sysinfo]") {
             CHECK(cpu.sockets * cpu.cores_per_socket * cpu.threads_per_core == cpu.logical);
         }
     }
+    SECTION("cpu architecture is reported") {
+        const sysinfo::cpu_info cpu = sysinfo::collect_cpu();
+        // Architecture may be empty on an unrecognised platform; when present
+        // it must be one of the canonical names.
+        if (!cpu.arch.empty()) {
+            CHECK((cpu.arch == "x86_64" || cpu.arch == "aarch64"
+                || cpu.arch == "x86" || cpu.arch == "arm"));
+        }
+    }
     SECTION("hostname is present") {
         CHECK_FALSE(sysinfo::collect_hostname().empty());
+    }
+    SECTION("operating system can be queried") {
+        // A version is always derivable (kernel release / Windows build);
+        // the name may fall back, so only the version is asserted.
+        const sysinfo::os_info os = sysinfo::collect_os();
+        CHECK_FALSE(os.version.empty());
     }
     SECTION("at least one network interface is present") {
         // The loopback interface always exists on a running host.
@@ -38,4 +53,5 @@ TEST_CASE("collect_all aggregates every category", "[sysinfo]") {
     CHECK(info.mem.total > 0);
     CHECK(info.cpu.logical >= 1);
     CHECK_FALSE(info.nics.empty());
+    CHECK_FALSE(info.os.version.empty());
 }

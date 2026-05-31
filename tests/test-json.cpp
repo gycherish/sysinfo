@@ -15,6 +15,7 @@ TEST_CASE("system_info serializes to json", "[json]") {
         .cores_per_socket = 2,
         .threads_per_core = 2,
         .model = "Test CPU",
+        .arch = "x86_64",
     };
     info.nics.push_back(sysinfo::nic_info{
         .name = "lo",
@@ -31,10 +32,16 @@ TEST_CASE("system_info serializes to json", "[json]") {
         .version = "1.0",
         .serial = "",
     };
+    info.os = sysinfo::os_info{
+        .name = "Demo OS",
+        .version = "1.2.3",
+    };
 
     const nlohmann::json j = info;
 
     CHECK(j.at("hostname") == "demo");
+    CHECK(j.at("os").at("name") == "Demo OS");
+    CHECK(j.at("os").at("version") == "1.2.3");
     CHECK(j.at("mem").at("total") == 1024);
     CHECK(j.at("mem").at("installed") == 2048);
     CHECK(j.at("cpu").at("logical") == 8);
@@ -42,6 +49,7 @@ TEST_CASE("system_info serializes to json", "[json]") {
     CHECK(j.at("cpu").at("coresPerSocket") == 2);
     CHECK(j.at("cpu").at("threadsPerCore") == 2);
     CHECK(j.at("cpu").at("model") == "Test CPU");
+    CHECK(j.at("cpu").at("arch") == "x86_64");
     REQUIRE(j.at("nics").size() == 1);
     const nlohmann::json& nic = j.at("nics").at(0);
     CHECK(nic.at("name") == "lo");

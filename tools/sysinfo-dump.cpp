@@ -16,6 +16,7 @@ struct selection {
     bool mem{};
     bool cpu{};
     bool hostname{};
+    bool os{};
     bool net{};
     bool board{};
 };
@@ -35,6 +36,12 @@ void print_text(const selection& sel) {
     if (sel.hostname) {
         std::cout << std::format("hostname: {}\n", sysinfo::collect_hostname());
     }
+    if (sel.os) {
+        const sysinfo::os_info os = sysinfo::collect_os();
+        std::cout << std::format("os: {} ({})\n",
+            os.name.empty() ? "unknown" : os.name,
+            os.version.empty() ? "unknown" : os.version);
+    }
     if (sel.mem) {
         const sysinfo::mem_info mem = sysinfo::collect_mem();
         std::cout << std::format("memory: {} installed ({}), {} usable ({})\n",
@@ -42,7 +49,9 @@ void print_text(const selection& sel) {
     }
     if (sel.cpu) {
         const sysinfo::cpu_info cpu = sysinfo::collect_cpu();
-        std::cout << std::format("cpu: {}\n", cpu.model.empty() ? "unknown" : cpu.model);
+        std::cout << std::format("cpu: {}{}\n",
+            cpu.model.empty() ? "unknown" : cpu.model,
+            cpu.arch.empty() ? std::string() : std::format(" [{}]", cpu.arch));
         if (cpu.sockets > 0) {
             std::cout << std::format(
                 "  {} logical ({} sockets x {} cores/socket x {} threads/core)\n",
@@ -80,6 +89,9 @@ void print_json(const selection& sel) {
     if (sel.hostname) {
         out["hostname"] = sysinfo::collect_hostname();
     }
+    if (sel.os) {
+        out["os"] = sysinfo::collect_os();
+    }
     if (sel.mem) {
         out["mem"] = sysinfo::collect_mem();
     }
@@ -105,6 +117,7 @@ int main(int argc, char** argv) {
     program.add_argument("--mem").help("physical memory size").flag();
     program.add_argument("--cpu").help("logical cpu count").flag();
     program.add_argument("--hostname").help("host name").flag();
+    program.add_argument("--os").help("operating system name and version").flag();
     program.add_argument("--net").help("network interfaces").flag();
     program.add_argument("--board").help("baseboard / motherboard").flag();
     program.add_argument("--json").help("emit JSON instead of human-readable text").flag();
@@ -121,11 +134,13 @@ int main(int argc, char** argv) {
         .mem = program.get<bool>("--mem"),
         .cpu = program.get<bool>("--cpu"),
         .hostname = program.get<bool>("--hostname"),
+        .os = program.get<bool>("--os"),
         .net = program.get<bool>("--net"),
         .board = program.get<bool>("--board"),
     };
-    if (!(sel.mem || sel.cpu || sel.hostname || sel.net || sel.board)) {
-        sel = selection{.mem = true, .cpu = true, .hostname = true, .net = true, .board = true};
+    if (!(sel.mem || sel.cpu || sel.hostname || sel.os || sel.net || sel.board)) {
+        sel = selection{.mem = true, .cpu = true, .hostname = true, .os = true,
+            .net = true, .board = true};
     }
 
     if (program.get<bool>("--json")) {

@@ -32,6 +32,7 @@ inline void to_json(nlohmann::json& j, const cpu_info& v) {
         {"coresPerSocket", v.cores_per_socket},
         {"threadsPerCore", v.threads_per_core},
         {"model", v.model},
+        {"arch", v.arch},
     };
 }
 
@@ -56,9 +57,17 @@ inline void to_json(nlohmann::json& j, const board_info& v) {
     };
 }
 
+inline void to_json(nlohmann::json& j, const os_info& v) {
+    j = nlohmann::json{
+        {"name", v.name},
+        {"version", v.version},
+    };
+}
+
 inline void to_json(nlohmann::json& j, const system_info& v) {
     j = nlohmann::json{
         {"hostname", v.hostname},
+        {"os", v.os},
         {"mem", v.mem},
         {"cpu", v.cpu},
         {"nics", v.nics},

@@ -4,6 +4,7 @@
 #include <ifaddrs.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/utsname.h>
 #include <unistd.h>
 #include <climits>
 #ifdef __linux__
@@ -91,6 +92,49 @@ std::string format_ipv6(const ::sockaddr_in6& addr) {
         return {};
     }
     return std::string(buf.data());
+}
+
+/// Map a uname(2) `machine` string to the library's canonical ISA name.
+/// Unknown values pass through unchanged so callers still get a best-effort hint.
+std::string canonical_arch(std::string_view machine) {
+    if (machine == "x86_64" || machine == "amd64") {
+        return "x86_64";
+    }
+    if (machine == "aarch64" || machine == "arm64") {
+        return "aarch64";
+    }
+    if (machine == "i386" || machine == "i486" || machine == "i586"
+            || machine == "i686") {
+        return "x86";
+    }
+    if (machine.starts_with("arm")) { // armv7l, armv6l, ...
+        return "arm";
+    }
+    return std::string(machine);
+}
+
+/// Value of a key in an os-release(5) file, with surrounding double quotes
+/// stripped. Returns empty when the file or key is absent.
+std::string os_release_value(std::string_view key) {
+    std::ifstream in("/etc/os-release");
+    std::string line;
+    while (std::getline(in, line)) {
+        const std::string_view view = line;
+        if (!view.starts_with(key) || view.size() <= key.size()
+                || view[key.size()] != '=') {
+            continue;
+        }
+        std::string_view value = view.substr(key.size() + 1);
+        if (!value.empty() && value.back() == '\r') {
+            value.remove_suffix(1);
+        }
+        if (value.size() >= 2 && value.front() == '"' && value.back() == '"') {
+            value.remove_prefix(1);
+            value.remove_suffix(1);
+        }
+        return std::string(value);
+    }
+    return {};
 }
 
 #ifdef __linux__
@@ -281,6 +325,10 @@ cpu_info collect_cpu() {
     if (count > 0) {
         info.logical = static_cast<unsigned>(count);
     }
+    ::utsname uts{};
+    if (::uname(&uts) == 0) {
+        info.arch = canonical_arch(uts.machine);
+    }
 #ifdef __linux__
     info.model = cpu_model();
     fill_topology(info);
@@ -348,6 +396,25 @@ board_info collect_board() {
     info.name = read_first({dmi / "board_name", dmi / "product_name"});
     info.version = read_first({dmi / "board_version", dmi / "product_version"});
     info.serial = read_first({dmi / "board_serial", dmi / "product_serial"});
+    return info;
+}
+
+os_info collect_os() {
+    os_info info;
+    ::utsname uts{};
+    if (::uname(&uts) == 0) {
+        info.version = uts.release;
+        info.name = uts.sysname;
+    }
+    // Prefer the distribution's pretty name; fall back to the bare name, then
+    // to the uname sysname already set above (e.g. "Darwin" on macOS).
+    std::string distro = os_release_value("PRETTY_NAME");
+    if (distro.empty()) {
+        distro = os_release_value("NAME");
+    }
+    if (!distro.empty()) {
+        info.name = distro;
+    }
     return info;
 }
 

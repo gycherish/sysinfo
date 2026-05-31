@@ -15,6 +15,10 @@ cpu_info collect_cpu();
 /// Host name. Empty if it cannot be determined.
 std::string collect_hostname();
 
+/// Operating-system name and version. Fields are empty when they cannot be
+/// determined on the current platform.
+os_info collect_os();
+
 /// All network interfaces with their addresses and hardware address.
 std::vector<nic_info> collect_nics();
 
