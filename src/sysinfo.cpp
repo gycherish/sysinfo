@@ -62,6 +62,19 @@ ip_scope classify_ipv6(std::string_view addr) {
     return ip_scope::unknown;
 }
 
+/// Reverse a to_string mapping by scanning the enumerators in [unknown, last].
+/// Keeps the string table single-sourced in to_string.
+template <class E>
+E enum_from_string(std::string_view name, E last) {
+    for (int i = 0; i <= static_cast<int>(last); ++i) {
+        const E value = static_cast<E>(i);
+        if (to_string(value) == name) {
+            return value;
+        }
+    }
+    return E::unknown;
+}
+
 } // namespace
 
 ip_scope classify_scope(std::string_view addr) {
@@ -71,8 +84,61 @@ ip_scope classify_scope(std::string_view addr) {
     return classify_ipv4(addr);
 }
 
-std::string_view scope_name(ip_scope scope) {
-    switch (scope) {
+std::string_view to_string(cpu_arch value) {
+    switch (value) {
+    case cpu_arch::x86:
+        return "x86";
+    case cpu_arch::x86_64:
+        return "x86_64";
+    case cpu_arch::arm:
+        return "arm";
+    case cpu_arch::aarch64:
+        return "aarch64";
+    default:
+        return "unknown";
+    }
+}
+
+std::string_view to_string(nic_type value) {
+    switch (value) {
+    case nic_type::ethernet:
+        return "ethernet";
+    case nic_type::wifi:
+        return "wifi";
+    case nic_type::loopback:
+        return "loopback";
+    case nic_type::ppp:
+        return "ppp";
+    case nic_type::sit:
+        return "sit";
+    case nic_type::tunnel:
+        return "tunnel";
+    default:
+        return "unknown";
+    }
+}
+
+std::string_view to_string(nic_state value) {
+    switch (value) {
+    case nic_state::up:
+        return "up";
+    case nic_state::down:
+        return "down";
+    case nic_state::testing:
+        return "testing";
+    case nic_state::dormant:
+        return "dormant";
+    case nic_state::not_present:
+        return "notpresent";
+    case nic_state::lower_layer_down:
+        return "lowerlayerdown";
+    default:
+        return "unknown";
+    }
+}
+
+std::string_view to_string(ip_scope value) {
+    switch (value) {
     case ip_scope::loopback:
         return "loopback";
     case ip_scope::link_local:
@@ -84,6 +150,26 @@ std::string_view scope_name(ip_scope scope) {
     default:
         return "unknown";
     }
+}
+
+template <>
+cpu_arch from_string<cpu_arch>(std::string_view name) {
+    return enum_from_string(name, cpu_arch::aarch64);
+}
+
+template <>
+nic_type from_string<nic_type>(std::string_view name) {
+    return enum_from_string(name, nic_type::tunnel);
+}
+
+template <>
+nic_state from_string<nic_state>(std::string_view name) {
+    return enum_from_string(name, nic_state::lower_layer_down);
+}
+
+template <>
+ip_scope from_string<ip_scope>(std::string_view name) {
+    return enum_from_string(name, ip_scope::global);
 }
 
 system_info collect_all() {

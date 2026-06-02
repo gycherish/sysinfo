@@ -1,5 +1,4 @@
-#include "json.hpp"
-#include "sysinfo/types.hpp"
+#include "sysinfo/json.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
@@ -15,13 +14,13 @@ TEST_CASE("system_info serializes to json", "[json]") {
         .cores_per_socket = 2,
         .threads_per_core = 2,
         .model = "Test CPU",
-        .arch = "x86_64",
+        .arch = sysinfo::cpu_arch::x86_64,
     };
     info.nics.push_back(sysinfo::nic_info{
         .name = "lo",
         .mac = "00:00:00:00:00:00",
-        .type = "loopback",
-        .state = "unknown",
+        .type = sysinfo::nic_type::loopback,
+        .state = sysinfo::nic_state::unknown,
         .speed = 0,
         .ipv4 = {{.addr = "127.0.0.1", .prefix = 8, .scope = sysinfo::ip_scope::loopback}},
         .ipv6 = {{.addr = "::1", .prefix = 128}},
@@ -39,6 +38,7 @@ TEST_CASE("system_info serializes to json", "[json]") {
 
     const nlohmann::json j = info;
 
+    CHECK(j.at("version") == "1.0.0");
     CHECK(j.at("hostname") == "demo");
     CHECK(j.at("os").at("name") == "Demo OS");
     CHECK(j.at("os").at("version") == "1.2.3");
@@ -59,8 +59,7 @@ TEST_CASE("system_info serializes to json", "[json]") {
     CHECK(nic.at("speed") == 0);
     CHECK(nic.at("ipv4").at(0).at("addr") == "127.0.0.1");
     CHECK(nic.at("ipv4").at(0).at("prefix") == 8);
-    CHECK(nic.at("ipv4").at(0).at("cidr") == "127.0.0.1/8");
     CHECK(nic.at("ipv4").at(0).at("scope") == "loopback");
-    CHECK(nic.at("ipv6").at(0).at("cidr") == "::1/128");
+    CHECK_FALSE(nic.at("ipv4").at(0).contains("cidr"));
     CHECK(j.at("board").at("vendor") == "ACME");
 }

@@ -12,6 +12,16 @@ struct mem_info {
     std::uint64_t installed{}; ///< Physically installed memory in bytes (>= total).
 };
 
+/// CPU instruction-set architecture. The to_string forms are the stable
+/// contract: "unknown", "x86", "x86_64", "arm", "aarch64".
+enum class cpu_arch {
+    unknown,
+    x86,
+    x86_64,
+    arm,
+    aarch64,
+};
+
 /// Processor information, including the socket/core/thread topology.
 struct cpu_info {
     unsigned logical{};          ///< Online logical processors (hardware threads).
@@ -19,7 +29,7 @@ struct cpu_info {
     unsigned cores_per_socket{}; ///< Physical cores in each socket.
     unsigned threads_per_core{}; ///< Logical threads per physical core (SMT factor).
     std::string model;           ///< Processor model name.
-    std::string arch;            ///< Canonical ISA name: "x86_64", "aarch64", "x86", "arm".
+    cpu_arch arch{};             ///< Instruction-set architecture.
 };
 
 /// Reachability scope of an IP address, derived from its prefix.
@@ -38,12 +48,37 @@ struct ip_addr {
     ip_scope scope{};     ///< Reachability scope (who can connect to it).
 };
 
+/// NIC link type. The to_string forms are the stable contract: "unknown",
+/// "ethernet", "wifi", "loopback", "ppp", "sit", "tunnel".
+enum class nic_type {
+    unknown,
+    ethernet,
+    wifi,
+    loopback,
+    ppp,
+    sit,
+    tunnel,
+};
+
+/// NIC operational state, mirroring Linux operstate. The to_string forms are
+/// the stable contract: "unknown", "up", "down", "testing", "dormant",
+/// "notpresent", "lowerlayerdown".
+enum class nic_state {
+    unknown,
+    up,
+    down,
+    testing,
+    dormant,
+    not_present,
+    lower_layer_down,
+};
+
 /// A single network interface (NIC).
 struct nic_info {
     std::string name;          ///< Interface name (e.g. "eth0").
     std::string mac;           ///< Hardware address as "aa:bb:cc:dd:ee:ff".
-    std::string type;          ///< Link type: "ethernet", "loopback", "wifi", ...
-    std::string state;         ///< Operational state: "up", "down", "unknown", ...
+    nic_type type{};           ///< Link type.
+    nic_state state{};         ///< Operational state.
     std::uint32_t speed{};     ///< Link speed in Mbps; 0 when unknown.
     std::vector<ip_addr> ipv4; ///< IPv4 addresses with prefix length.
     std::vector<ip_addr> ipv6; ///< IPv6 addresses with prefix length.

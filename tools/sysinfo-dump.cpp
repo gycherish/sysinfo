@@ -1,4 +1,4 @@
-#include "json.hpp"
+#include "sysinfo/json.hpp"
 #include "sysinfo/sysinfo.hpp"
 
 #include <cstdint>
@@ -51,7 +51,9 @@ void print_text(const selection& sel) {
         const sysinfo::cpu_info cpu = sysinfo::collect_cpu();
         std::cout << std::format("cpu: {}{}\n",
             cpu.model.empty() ? "unknown" : cpu.model,
-            cpu.arch.empty() ? std::string() : std::format(" [{}]", cpu.arch));
+            cpu.arch != sysinfo::cpu_arch::unknown
+                ? std::format(" [{}]", sysinfo::to_string(cpu.arch))
+                : std::string());
         if (cpu.sockets > 0) {
             std::cout << std::format(
                 "  {} logical ({} sockets x {} cores/socket x {} threads/core)\n",
@@ -73,14 +75,15 @@ void print_text(const selection& sel) {
                 ? std::format("{} Mbps", nic.speed)
                 : std::string("unknown");
             std::cout << std::format("  {} [{}] state={} speed={} mac={}\n",
-                nic.name, nic.type, nic.state, speed, nic.mac);
+                nic.name, sysinfo::to_string(nic.type), sysinfo::to_string(nic.state),
+                speed, nic.mac);
             for (const sysinfo::ip_addr& ip : nic.ipv4) {
                 std::cout << std::format("    ipv4: {}/{} ({})\n",
-                    ip.addr, ip.prefix, sysinfo::scope_name(ip.scope));
+                    ip.addr, ip.prefix, sysinfo::to_string(ip.scope));
             }
             for (const sysinfo::ip_addr& ip : nic.ipv6) {
                 std::cout << std::format("    ipv6: {}/{} ({})\n",
-                    ip.addr, ip.prefix, sysinfo::scope_name(ip.scope));
+                    ip.addr, ip.prefix, sysinfo::to_string(ip.scope));
             }
         }
     }
@@ -88,6 +91,7 @@ void print_text(const selection& sel) {
 
 void print_json(const selection& sel) {
     nlohmann::json out;
+    out["version"] = std::string(sysinfo::json_schema_version);
     if (sel.hostname) {
         out["hostname"] = sysinfo::collect_hostname();
     }

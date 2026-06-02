@@ -94,23 +94,22 @@ std::string format_ipv6(const ::sockaddr_in6& addr) {
     return std::string(buf.data());
 }
 
-/// Map a uname(2) `machine` string to the library's canonical ISA name.
-/// Unknown values pass through unchanged so callers still get a best-effort hint.
-std::string canonical_arch(std::string_view machine) {
+/// Map a uname(2) `machine` string to the canonical architecture.
+cpu_arch canonical_arch(std::string_view machine) {
     if (machine == "x86_64" || machine == "amd64") {
-        return "x86_64";
+        return cpu_arch::x86_64;
     }
     if (machine == "aarch64" || machine == "arm64") {
-        return "aarch64";
+        return cpu_arch::aarch64;
     }
     if (machine == "i386" || machine == "i486" || machine == "i586"
             || machine == "i686") {
-        return "x86";
+        return cpu_arch::x86;
     }
     if (machine.starts_with("arm")) { // armv7l, armv6l, ...
-        return "arm";
+        return cpu_arch::arm;
     }
-    return std::string(machine);
+    return cpu_arch::unknown;
 }
 
 /// Value of a key in an os-release(5) file, with surrounding double quotes
@@ -160,30 +159,30 @@ long read_int(const std::filesystem::path& path) {
     return value;
 }
 
-/// Map an ARPHRD_* hardware type to a human-readable link type.
-std::string classify_type(long arphrd, const std::filesystem::path& base) {
+/// Map an ARPHRD_* hardware type to the canonical link type.
+nic_type classify_type(long arphrd, const std::filesystem::path& base) {
     switch (arphrd) {
     case ARPHRD_ETHER:
-        return std::filesystem::exists(base / "wireless") ? "wifi" : "ethernet";
+        return std::filesystem::exists(base / "wireless") ? nic_type::wifi : nic_type::ethernet;
     case ARPHRD_IEEE80211:
-        return "wifi";
+        return nic_type::wifi;
     case ARPHRD_LOOPBACK:
-        return "loopback";
+        return nic_type::loopback;
     case ARPHRD_PPP:
-        return "ppp";
+        return nic_type::ppp;
     case ARPHRD_SIT:
-        return "sit";
+        return nic_type::sit;
     case ARPHRD_NONE:
-        return "tunnel";
+        return nic_type::tunnel;
     default:
-        return "unknown";
+        return nic_type::unknown;
     }
 }
 
 /// Fill type/state/speed for a NIC from /sys/class/net/<name>.
 void fill_link_attrs(nic_info& nic) {
     const std::filesystem::path base = std::filesystem::path("/sys/class/net") / nic.name;
-    nic.state = read_trimmed(base / "operstate");
+    nic.state = from_string<nic_state>(read_trimmed(base / "operstate"));
     nic.type = classify_type(read_int(base / "type"), base);
     const long speed = read_int(base / "speed");
     if (speed > 0) {

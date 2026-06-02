@@ -39,8 +39,20 @@ system_info collect_all();
 /// not match a known range.
 ip_scope classify_scope(std::string_view addr);
 
-/// Lowercase name of a scope: "loopback", "link_local", "private", "global",
-/// or "unknown".
-std::string_view scope_name(ip_scope scope);
+/// Stable string name of an enumerator — the JSON / text-output contract. The
+/// exact value sets are documented on each enum in types.hpp.
+std::string_view to_string(cpu_arch value);
+std::string_view to_string(nic_type value);
+std::string_view to_string(nic_state value);
+std::string_view to_string(ip_scope value);
+
+/// Parse a name produced by to_string back to its enumerator. Unrecognised text
+/// yields E::unknown.
+template <class E>
+E from_string(std::string_view name);
+template <> cpu_arch from_string<cpu_arch>(std::string_view name);
+template <> nic_type from_string<nic_type>(std::string_view name);
+template <> nic_state from_string<nic_state>(std::string_view name);
+template <> ip_scope from_string<ip_scope>(std::string_view name);
 
 } // namespace sysinfo

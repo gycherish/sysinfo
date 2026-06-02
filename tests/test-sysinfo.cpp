@@ -18,14 +18,9 @@ TEST_CASE("individual collectors report sane values", "[sysinfo]") {
             CHECK(cpu.sockets * cpu.cores_per_socket * cpu.threads_per_core == cpu.logical);
         }
     }
-    SECTION("cpu architecture is reported") {
+    SECTION("cpu architecture round-trips through its string form") {
         const sysinfo::cpu_info cpu = sysinfo::collect_cpu();
-        // Architecture may be empty on an unrecognised platform; when present
-        // it must be one of the canonical names.
-        if (!cpu.arch.empty()) {
-            CHECK((cpu.arch == "x86_64" || cpu.arch == "aarch64"
-                || cpu.arch == "x86" || cpu.arch == "arm"));
-        }
+        CHECK(sysinfo::from_string<sysinfo::cpu_arch>(sysinfo::to_string(cpu.arch)) == cpu.arch);
     }
     SECTION("hostname is present") {
         CHECK_FALSE(sysinfo::collect_hostname().empty());
@@ -69,5 +64,29 @@ TEST_CASE("ip addresses are classified by scope", "[sysinfo]") {
     CHECK(sysinfo::classify_scope("fe80::e949:6903:222d:b111") == ip_scope::link_local);
     CHECK(sysinfo::classify_scope("fdae:6cf6:e33e::b29") == ip_scope::private_);
     CHECK(sysinfo::classify_scope("2408:820c:8f8a:43b0::b29") == ip_scope::global);
-    CHECK(sysinfo::scope_name(ip_scope::private_) == "private");
+}
+
+TEST_CASE("enum string conversions are stable and round-trip", "[sysinfo]") {
+    using namespace sysinfo;
+    // Exact contract strings.
+    CHECK(to_string(cpu_arch::x86_64) == "x86_64");
+    CHECK(to_string(nic_type::loopback) == "loopback");
+    CHECK(to_string(nic_state::not_present) == "notpresent");
+    CHECK(to_string(nic_state::lower_layer_down) == "lowerlayerdown");
+    CHECK(to_string(ip_scope::private_) == "private");
+    // Parsing, including the unknown fallback.
+    CHECK(from_string<nic_state>("up") == nic_state::up);
+    CHECK(from_string<nic_type>("ethernet") == nic_type::ethernet);
+    CHECK(from_string<cpu_arch>("bogus") == cpu_arch::unknown);
+    CHECK(from_string<ip_scope>("") == ip_scope::unknown);
+    // Every enumerator round-trips name -> value.
+    for (cpu_arch a : {cpu_arch::unknown, cpu_arch::x86, cpu_arch::x86_64,
+            cpu_arch::arm, cpu_arch::aarch64}) {
+        CHECK(from_string<cpu_arch>(to_string(a)) == a);
+    }
+    for (nic_state s : {nic_state::unknown, nic_state::up, nic_state::down,
+            nic_state::testing, nic_state::dormant, nic_state::not_present,
+            nic_state::lower_layer_down}) {
+        CHECK(from_string<nic_state>(to_string(s)) == s);
+    }
 }

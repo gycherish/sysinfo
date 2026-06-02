@@ -126,41 +126,41 @@ std::string format_ipv6(const ::sockaddr_in6& addr) {
     return out;
 }
 
-/// Map an IANA ifType to the same vocabulary the POSIX backend reports.
-std::string classify_type(::DWORD type) {
+/// Map an IANA ifType to the canonical link type.
+nic_type classify_type(::DWORD type) {
     switch (type) {
     case IF_TYPE_ETHERNET_CSMACD:
-        return "ethernet";
+        return nic_type::ethernet;
     case IF_TYPE_IEEE80211:
-        return "wifi";
+        return nic_type::wifi;
     case IF_TYPE_SOFTWARE_LOOPBACK:
-        return "loopback";
+        return nic_type::loopback;
     case IF_TYPE_PPP:
-        return "ppp";
+        return nic_type::ppp;
     case IF_TYPE_TUNNEL:
-        return "tunnel";
+        return nic_type::tunnel;
     default:
-        return "unknown";
+        return nic_type::unknown;
     }
 }
 
-/// Map an operational status to the lowercase names used by Linux operstate.
-std::string classify_state(::IF_OPER_STATUS status) {
+/// Map an operational status to the canonical state (Linux operstate vocabulary).
+nic_state classify_state(::IF_OPER_STATUS status) {
     switch (status) {
     case IfOperStatusUp:
-        return "up";
+        return nic_state::up;
     case IfOperStatusDown:
-        return "down";
+        return nic_state::down;
     case IfOperStatusTesting:
-        return "testing";
+        return nic_state::testing;
     case IfOperStatusDormant:
-        return "dormant";
+        return nic_state::dormant;
     case IfOperStatusNotPresent:
-        return "notpresent";
+        return nic_state::not_present;
     case IfOperStatusLowerLayerDown:
-        return "lowerlayerdown";
+        return nic_state::lower_layer_down;
     default:
-        return "unknown";
+        return nic_state::unknown;
     }
 }
 
@@ -439,19 +439,19 @@ std::vector<unsigned char> wmi_smbios() {
     return result;
 }
 
-/// Map a PROCESSOR_ARCHITECTURE_* value to the library's canonical ISA name.
-std::string canonical_arch(::WORD arch) {
+/// Map a PROCESSOR_ARCHITECTURE_* value to the canonical architecture.
+cpu_arch canonical_arch(::WORD arch) {
     switch (arch) {
     case PROCESSOR_ARCHITECTURE_AMD64:
-        return "x86_64";
+        return cpu_arch::x86_64;
     case PROCESSOR_ARCHITECTURE_ARM64:
-        return "aarch64";
+        return cpu_arch::aarch64;
     case PROCESSOR_ARCHITECTURE_INTEL:
-        return "x86";
+        return cpu_arch::x86;
     case PROCESSOR_ARCHITECTURE_ARM:
-        return "arm";
+        return cpu_arch::arm;
     default:
-        return {};
+        return cpu_arch::unknown;
     }
 }
 
