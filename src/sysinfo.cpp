@@ -95,7 +95,7 @@ std::string_view to_string(cpu_arch value) {
     case cpu_arch::aarch64:
         return "aarch64";
     default:
-        return "unknown";
+        return unknown_name;
     }
 }
 
@@ -114,7 +114,7 @@ std::string_view to_string(nic_type value) {
     case nic_type::tunnel:
         return "tunnel";
     default:
-        return "unknown";
+        return unknown_name;
     }
 }
 
@@ -133,7 +133,7 @@ std::string_view to_string(nic_state value) {
     case nic_state::lower_layer_down:
         return "lowerlayerdown";
     default:
-        return "unknown";
+        return unknown_name;
     }
 }
 
@@ -148,7 +148,7 @@ std::string_view to_string(ip_scope value) {
     case ip_scope::global:
         return "global";
     default:
-        return "unknown";
+        return unknown_name;
     }
 }
 

@@ -36,7 +36,7 @@ TEST_CASE("individual collectors report sane values", "[sysinfo]") {
         CHECK_FALSE(sysinfo::collect_nics().empty());
     }
     SECTION("board info can be queried without error") {
-        // Fields may be empty (e.g. inside a VM), so only the call must succeed.
+        // Fields may be empty (e.g. without DMI), so only the call must succeed.
         (void)sysinfo::collect_board();
     }
 }
