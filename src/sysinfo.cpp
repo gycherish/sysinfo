@@ -107,12 +107,10 @@ std::string_view to_string(nic_type value) {
         return "wifi";
     case nic_type::loopback:
         return "loopback";
-    case nic_type::ppp:
-        return "ppp";
-    case nic_type::sit:
-        return "sit";
-    case nic_type::tunnel:
-        return "tunnel";
+    case nic_type::bond:
+        return "bond";
+    case nic_type::bridge:
+        return "bridge";
     default:
         return unknown_name;
     }
@@ -159,7 +157,7 @@ cpu_arch from_string<cpu_arch>(std::string_view name) {
 
 template <>
 nic_type from_string<nic_type>(std::string_view name) {
-    return enum_from_string(name, nic_type::tunnel);
+    return enum_from_string(name, nic_type::bridge);
 }
 
 template <>

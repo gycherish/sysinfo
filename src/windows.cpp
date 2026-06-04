@@ -127,6 +127,9 @@ std::string format_ipv6(const ::sockaddr_in6& addr) {
 }
 
 /// Map an IANA ifType to the canonical link type.
+/// Note: NIC teaming (bond) and bridges surface as plain ethernet through
+/// IfType; telling them apart needs NDIS metadata and is left for a
+/// follow-up, so they currently classify as ethernet here.
 nic_type classify_type(::DWORD type) {
     switch (type) {
     case IF_TYPE_ETHERNET_CSMACD:
@@ -135,10 +138,6 @@ nic_type classify_type(::DWORD type) {
         return nic_type::wifi;
     case IF_TYPE_SOFTWARE_LOOPBACK:
         return nic_type::loopback;
-    case IF_TYPE_PPP:
-        return nic_type::ppp;
-    case IF_TYPE_TUNNEL:
-        return nic_type::tunnel;
     default:
         return nic_type::unknown;
     }

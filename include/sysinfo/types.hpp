@@ -51,16 +51,19 @@ enum class ip_scope {
     global,     ///< Globally routable / public.
 };
 
-/// NIC link type. The to_string forms are the stable contract: "unknown",
-/// "ethernet", "wifi", "loopback", "ppp", "sit", "tunnel".
+/// What the interface fundamentally is. Values are mutually exclusive, the
+/// most specific class wins. ethernet and wifi are physical (bus-backed)
+/// NICs -- including VM paravirtual ones; loopback, bond and bridge are
+/// virtual devices. Anything else (vlan, tun/tap, tunnels, ppp, veth, ...)
+/// is reported as unknown for now. The to_string forms are the stable
+/// contract: "unknown", "ethernet", "wifi", "loopback", "bond", "bridge".
 enum class nic_type {
     unknown,
-    ethernet,
-    wifi,
-    loopback,
-    ppp,
-    sit,
-    tunnel,
+    ethernet, ///< Physical wired NIC.
+    wifi,     ///< Physical 802.11 NIC.
+    loopback, ///< Virtual host-local loopback.
+    bond,     ///< Virtual link-aggregation device.
+    bridge,   ///< Virtual layer-2 switch.
 };
 
 /// NIC operational state, mirroring Linux operstate. The to_string forms are

@@ -160,23 +160,26 @@ long read_int(const std::filesystem::path& path) {
 }
 
 /// Map an ARPHRD_* hardware type to the canonical link type.
+/// Classify an interface from its sysfs node, most specific probe first:
+/// loopback by ARPHRD, bond/bridge by their driver directories, then
+/// physical NICs by the bus-device link (wireless marks wifi). Everything
+/// else (vlan, tun/tap, tunnels, ppp, veth, ...) is unknown for now.
 nic_type classify_type(long arphrd, const std::filesystem::path& base) {
-    switch (arphrd) {
-    case ARPHRD_ETHER:
-        return std::filesystem::exists(base / "wireless") ? nic_type::wifi : nic_type::ethernet;
-    case ARPHRD_IEEE80211:
-        return nic_type::wifi;
-    case ARPHRD_LOOPBACK:
+    if (arphrd == ARPHRD_LOOPBACK) {
         return nic_type::loopback;
-    case ARPHRD_PPP:
-        return nic_type::ppp;
-    case ARPHRD_SIT:
-        return nic_type::sit;
-    case ARPHRD_NONE:
-        return nic_type::tunnel;
-    default:
-        return nic_type::unknown;
     }
+    if (std::filesystem::exists(base / "bonding")) {
+        return nic_type::bond;
+    }
+    if (std::filesystem::exists(base / "bridge")) {
+        return nic_type::bridge;
+    }
+    if (std::filesystem::exists(base / "device")) {
+        const bool wireless = arphrd == ARPHRD_IEEE80211
+                || std::filesystem::exists(base / "wireless");
+        return wireless ? nic_type::wifi : nic_type::ethernet;
+    }
+    return nic_type::unknown;
 }
 
 /// Fill type/state/speed for a NIC from /sys/class/net/<name>.
