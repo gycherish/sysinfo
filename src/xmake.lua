@@ -8,6 +8,3 @@ target("sysinfo")
     else
         add_files("posix.cpp")
     end
-    if is_plat("mingw") then
-        add_ldflags("-static", {force = true})
-    end
